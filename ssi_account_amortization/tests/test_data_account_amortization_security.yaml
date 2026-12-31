@@ -1,0 +1,217 @@
+scenarios:
+  - name: "Account Amortization - Data ownership record rules"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Security Journal"
+          code: "AMZSJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Amortization Security Prepaid"
+          code: "XAMZS01"
+          user_type_id: "REC: type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Amortization Security Expense"
+          code: "XAMZS02"
+          user_type_id: "REC: type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Security Type"
+          code: "AMZSEC01"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create company B"
+        action: "create"
+        model: "res.company"
+        save_as: "company_b"
+        values:
+          name: "Amortization Security Company B"
+
+      - step: "Create user Company"
+        action: "create"
+        model: "res.users"
+        save_as: "user_company"
+        values:
+          name: "Amortization Security Company"
+          login: "EVAL: 'amz_sec_user_company_%s' % datetime.now().timestamp()"
+          email: "amz_sec_user_company@example.com"
+          company_id: "REF: base.main_company"
+          company_ids: [[6, 0, ["REF: base.main_company"]]]
+          groups_id:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: base.group_user",
+                  "REF: ssi_account_amortization.amortization_user_group",
+                  "REF: ssi_account_amortization.amortization_company_group",
+                ],
+              ],
+            ]
+
+      - step: "Create user All"
+        action: "create"
+        model: "res.users"
+        save_as: "user_all"
+        values:
+          name: "Amortization Security All"
+          login: "EVAL: 'amz_sec_user_all_%s' % datetime.now().timestamp()"
+          email: "amz_sec_user_all@example.com"
+          company_id: "REF: base.main_company"
+          company_ids: [[6, 0, ["REF: base.main_company", "REC: company_b.id"]]]
+          groups_id:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: base.group_user",
+                  "REF: ssi_account_amortization.amortization_user_group",
+                  "REF: ssi_account_amortization.amortization_all_group",
+                ],
+              ],
+            ]
+
+      - step: "Create user Own"
+        action: "create"
+        model: "res.users"
+        save_as: "user_own"
+        values:
+          name: "Amortization Security Own"
+          login: "EVAL: 'amz_sec_user_own_%s' % datetime.now().timestamp()"
+          email: "amz_sec_user_own@example.com"
+          company_id: "REF: base.main_company"
+          company_ids: [[6, 0, ["REF: base.main_company"]]]
+          groups_id:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: base.group_user",
+                  "REF: ssi_account_amortization.amortization_user_group",
+                ],
+              ],
+            ]
+
+      - step: "Create amortization of the main company"
+        action: "create"
+        model: "account.amortization"
+        save_as: "doc_main"
+        values:
+          source: "manual"
+          date: "EVAL: datetime(2024, 3, 1).date()"
+          date_start: "EVAL: datetime(2024, 4, 1).date()"
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 1
+          amount: 1000.0
+          company_id: "REF: base.main_company"
+          user_id: "REF: base.user_root"
+
+      - step: "Create amortization of company B"
+        action: "create"
+        model: "account.amortization"
+        save_as: "doc_b"
+        values:
+          source: "manual"
+          date: "EVAL: datetime(2024, 3, 1).date()"
+          date_start: "EVAL: datetime(2024, 4, 1).date()"
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 1
+          amount: 1000.0
+          company_id: "REC: company_b.id"
+          user_id: "REF: base.user_root"
+
+      - step: "Company user does not see company B document"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "in", ["REC: doc_b.id"]]]
+        save_as: "r1"
+        expect_count: 0
+        as_user: "user_company"
+
+      - step: "Company user sees main company document"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "in", ["REC: doc_main.id"]]]
+        save_as: "r2"
+        expect_count: 1
+        as_user: "user_company"
+
+      - step: "All user sees both documents"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "in", ["REC: doc_main.id", "REC: doc_b.id"]]]
+        save_as: "r3"
+        expect_count: 2
+        as_user: "user_all"
+
+      - step: "User without ownership group sees neither"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "in", ["REC: doc_main.id", "REC: doc_b.id"]]]
+        save_as: "r4"
+        expect_count: 0
+        as_user: "user_own"
+
+      - step: "User without ownership group creates own document"
+        action: "create"
+        model: "account.amortization"
+        save_as: "doc_own"
+        as_user: "user_own"
+        values:
+          source: "manual"
+          date: "EVAL: datetime(2024, 3, 1).date()"
+          date_start: "EVAL: datetime(2024, 4, 1).date()"
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 1
+          amount: 1000.0
+
+      - step: "User without ownership group sees own document"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "in", ["REC: doc_own.id"]]]
+        save_as: "r5"
+        expect_count: 1
+        as_user: "user_own"
