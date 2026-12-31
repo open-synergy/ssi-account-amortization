@@ -7,6 +7,8 @@ import logging
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
+from odoo.addons.ssi_decorator import ssi_decorator
+
 _logger = logging.getLogger(__name__)
 
 try:
@@ -16,7 +18,14 @@ except (ImportError, OSError) as err:  # pragma: no cover
     _logger.debug(err)
 
 
-class Amortization(models.Model):
+class AccountAmortization(models.Model):
+    """Amortization of an amount over monthly periods.
+
+    The amount is spread over ``period_number`` periods from
+    ``date_start``. It comes from a journal item or is entered manually.
+    The document is approved and then posted per schedule line.
+    """
+
     _name = "account.amortization"
     _inherit = [
         "mixin.transaction_confirm",
@@ -119,10 +128,13 @@ class Amortization(models.Model):
         },
     )
 
-    @api.depends(
-        "account_id",
-    )
+    @api.depends("account_id", "type_id", "type_id.direction")
     def _compute_allowed_aml_ids(self):
+        """List the journal items that may be amortized.
+
+        An item qualifies when it uses the amortization account, is not
+        reconciled and sits on the side given by the type direction.
+        """
         obj_aml = self.env["account.move.line"]
         for document in self:
             aml_ids = []
@@ -235,6 +247,7 @@ class Amortization(models.Model):
         "schedule_ids.state",
     )
     def _compute_move_line(self):
+        """Compute the residual amount and the amortized flag."""
         for document in self:
             amortized_amount = 0.0
             amortized = False
@@ -299,20 +312,34 @@ class Amortization(models.Model):
         res += policy_field
         return res
 
+    @ssi_decorator.insert_on_form_view()
+    def _insert_form_element(self, view_arch):
+        if self._automatically_insert_view_element:
+            view_arch = self._reconfigure_statusbar_visible(view_arch)
+        return view_arch
+
     def action_compute_amortization_schedule(self):
+        """Rebuild the amortization schedule of each document."""
         for document in self:
             document._compute_amortization_schedule()
 
     def _compute_amortization_schedule(self):
+        """Replace the schedule lines with a new schedule.
+
+        Old lines are deleted. Each instalment is rounded to the precision
+        of the company currency and the last line absorbs the difference,
+        so the lines add up to ``amount``.
+        """
         self.ensure_one()
         self.schedule_ids.unlink()
-        amount = self._get_period_amount()
+        currency = self.company_id.currency_id
+        amount = currency.round(self._get_period_amount())
         obj_schedule = self.env["account.amortization_schedule"]
         pd_schedule = self._get_amortization_schedule()
+        total = 0.0
         for period in range(0, self.period_number):
             if period == (self.period_number - 1):
-                if self.amount != self.period_number * round(amount, 2):
-                    amount = self.amount - (period * round(amount, 2))
+                amount = currency.round(self.amount - total)
             obj_schedule.create(
                 {
                     "amortization_id": self.id,
@@ -320,8 +347,13 @@ class Amortization(models.Model):
                     "amount": amount,
                 }
             )
+            total += amount
 
     def _get_amortization_schedule(self):
+        """Return the month end date of each period.
+
+        :return: one date per period, starting at ``date_start``
+        """
         self.ensure_one()
         return pd.date_range(
             start=self.date_start,
@@ -330,22 +362,21 @@ class Amortization(models.Model):
         ).to_pydatetime()
 
     def _get_period_amount(self):
+        """Return the flat instalment amount of one period.
+
+        :return: instalment computed by ``npf.pmt`` with zero interest
+        :rtype: float
+        """
         self.ensure_one()
         return abs(npf.pmt(0.0, self.period_number, self.amount))
 
     @api.constrains("state")
     def _check_cancel(self):
+        """Forbid cancelling while schedule lines are not in draft.
+
+        :raises ValidationError: when a line is posted or manual
+        """
         for record in self.sudo():
-            error_message = """
-            Document Type: %s
-            Context: Cancel document
-            Database ID: %s
-            Problem: One or more amortization schedule already posted
-            Solution: Cancel posted amortization schedule
-            """ % (
-                self._description.lower(),
-                record.id,
-            )
             if record.state == "cancel":
                 criteria = [
                     ("amortization_id", "=", record.id),
@@ -355,7 +386,22 @@ class Amortization(models.Model):
                     "account.amortization_schedule"
                 ].search_count(criteria)
                 if count_amortized_schedule > 0:
-                    raise ValidationError(_(error_message))
+                    error_message = (
+                        _(
+                            """
+            Document Type: %s
+            Context: Cancel document
+            Database ID: %s
+            Problem: One or more amortization schedule already posted
+            Solution: Cancel posted amortization schedule
+            """
+                        )
+                        % (
+                            self._description.lower(),
+                            record.id,
+                        )
+                    )
+                    raise ValidationError(error_message)
 
     @api.onchange(
         "type_id",
@@ -390,6 +436,7 @@ class Amortization(models.Model):
 
     @api.onchange("move_line_id")
     def onchange_amount(self):
+        """Take the absolute balance of the source journal item."""
         self.amount = 0.0
 
         if self.move_line_id:

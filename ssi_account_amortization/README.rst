@@ -8,6 +8,29 @@ Account Amortization
 
 Account Amortization
 
+Work Instruction
+================
+
+* `Create Amortization <docs/account_amortization/01-create.html>`_
+* `Edit Amortization <docs/account_amortization/02-edit.html>`_
+* `Delete Amortization <docs/account_amortization/03-delete.html>`_
+* `Confirm Amortization <docs/account_amortization/04-confirm.html>`_
+* `Approve Amortization <docs/account_amortization/05-approve.html>`_
+* `Reject Amortization <docs/account_amortization/06-reject.html>`_
+* `Finish Amortization <docs/account_amortization/09-finish.html>`_
+* `Cancel Amortization <docs/account_amortization/10-cancel.html>`_
+* `Restart Amortization <docs/account_amortization/12-restart.html>`_
+* `Mark Schedule Line as Manual <docs/account_amortization/14-mark-as-manual.html>`_
+* `Create Account Move for a Schedule Line <docs/account_amortization/15-create-account-move.html>`_
+* `Unmark a Manual Schedule Line <docs/account_amortization/16-unmark-as-manual.html>`_
+* `Cancel the Account Move of a Schedule Line <docs/account_amortization/17-cancel-account-move.html>`_
+* `Restart Amortization Approval Process <docs/account_amortization/18-restart-approval.html>`_
+* `Create Amortization Type <docs/account_amortization_type/01-create.html>`_
+* `Edit Amortization Type <docs/account_amortization_type/02-edit.html>`_
+* `Delete Amortization Type <docs/account_amortization_type/03-delete.html>`_
+* `Deactivate Amortization Type <docs/account_amortization_type/04-deactivate.html>`_
+* `Activate Amortization Type <docs/account_amortization_type/05-activate.html>`_
+
 Installation
 ============
 

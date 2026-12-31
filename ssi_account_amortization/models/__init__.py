@@ -5,7 +5,7 @@
 from . import (
     res_company,
     res_config_settings,
-    amortization_type,
+    account_amortization_type,
     account_amortization,
-    amortization_schedule,
+    account_amortization_schedule,
 )

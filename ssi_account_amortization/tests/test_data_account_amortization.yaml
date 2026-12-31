@@ -1,5 +1,6 @@
 scenarios:
   - name: "Account Amortization - Full Workflow (Manual Source)"
+    options: {auto_refresh: true}
     steps:
       - step: "Get account type current assets"
         action: "ref"
@@ -93,11 +94,6 @@ scenarios:
         method: "action_compute_amortization_schedule"
         as_user: "base.user_admin"
 
-      - step: "Invalidate cache after compute"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
-
       - step: "Assert schedule lines created"
         action: "assert"
         target: "amortization"
@@ -117,11 +113,6 @@ scenarios:
             type: "value"
             expected: "confirm"
 
-      - step: "Invalidate cache after confirm"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
-
       - step: "Approve amortization (transition to open)"
         action: "call"
         target: "amortization"
@@ -131,11 +122,6 @@ scenarios:
           state:
             type: "value"
             expected: "open"
-
-      - step: "Invalidate cache after approve"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
 
       - step: "Get first schedule line"
         action: "search"
@@ -162,11 +148,6 @@ scenarios:
         target: "schedule_1"
         method: "action_create_account_move"
 
-      - step: "Invalidate cache after create move"
-        action: "call"
-        target: "schedule_1"
-        method: "invalidate_cache"
-
       - step: "Assert first schedule is posted"
         action: "assert"
         target: "schedule_1"
@@ -182,11 +163,6 @@ scenarios:
         action: "call"
         target: "schedule_1"
         method: "action_remove_account_move"
-
-      - step: "Invalidate cache after remove"
-        action: "call"
-        target: "schedule_1"
-        method: "invalidate_cache"
 
       - step: "Assert first schedule returned to draft"
         action: "assert"
@@ -209,11 +185,6 @@ scenarios:
         target: "all_schedules"
         method: "action_mark_as_manual"
 
-      - step: "Invalidate cache after mark manual"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
-
       - step: "Assert amortized is true after all manual"
         action: "assert"
         target: "amortization"
@@ -230,11 +201,6 @@ scenarios:
         target: "schedule_1"
         method: "action_unmark_as_manual"
 
-      - step: "Invalidate cache after unmark"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
-
       - step: "Assert amortized is false after unmark"
         action: "assert"
         target: "amortization"
@@ -248,10 +214,13 @@ scenarios:
         target: "schedule_1"
         method: "action_mark_as_manual"
 
-      - step: "Invalidate cache after re-mark"
-        action: "call"
+      - step: "Assert done after re-mark"
+        action: "assert"
         target: "amortization"
-        method: "invalidate_cache"
+        asserts:
+          state:
+            type: "value"
+            expected: "done"
 
       - step: "Mark amortization as done"
         action: "call"
@@ -266,6 +235,7 @@ scenarios:
             expected: "done"
 
   - name: "Account Amortization - Compute Schedule with Single Period"
+    options: {auto_refresh: true}
     steps:
       - step: "Get account type current assets"
         action: "ref"
@@ -339,11 +309,6 @@ scenarios:
         method: "action_compute_amortization_schedule"
         as_user: "base.user_admin"
 
-      - step: "Invalidate cache"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
-
       - step: "Assert single schedule line created"
         action: "assert"
         target: "amortization"
@@ -374,32 +339,25 @@ scenarios:
         target: "amortization"
         method: "action_confirm"
         as_user: "base.user_admin"
-
-      - step: "Invalidate cache"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
 
       - step: "Approve amortization (to open)"
         action: "call"
         target: "amortization"
         method: "action_approve_approval"
         as_user: "base.user_admin"
-
-      - step: "Invalidate cache after approve"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
+        asserts:
+          state:
+            type: "value"
+            expected: "open"
 
       - step: "Create account move for schedule (credit direction)"
         action: "call"
         target: "schedule"
         method: "action_create_account_move"
-
-      - step: "Invalidate cache after move"
-        action: "call"
-        target: "schedule"
-        method: "invalidate_cache"
 
       - step: "Assert schedule is posted"
         action: "assert"
@@ -408,11 +366,6 @@ scenarios:
           state:
             type: "value"
             expected: "post"
-
-      - step: "Invalidate amortization cache"
-        action: "call"
-        target: "amortization"
-        method: "invalidate_cache"
 
       - step: "Assert amortized true after posting"
         action: "assert"

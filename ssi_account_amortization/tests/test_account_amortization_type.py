@@ -9,5 +9,8 @@ from odoo.tests import tagged
 
 @tagged("post_install", "-at_install")
 class TestAccountAmortizationType(YamlTransactionCase):
+    """Verify the master data of account amortization types."""
+
     def test_account_amortization_type(self):
+        """Run the amortization type scenarios."""
         self.run_yaml_scenario("test_data_account_amortization_type.yaml")

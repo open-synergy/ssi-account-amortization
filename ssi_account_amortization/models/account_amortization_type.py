@@ -6,7 +6,13 @@
 from odoo import fields, models
 
 
-class AmortizationType(models.Model):
+class AccountAmortizationType(models.Model):
+    """Master data describing how an amortization is posted.
+
+    It holds the direction (debit or credit), the default journal, the
+    account and the contra account of an amortization document.
+    """
+
     _name = "account.amortization_type"
     _inherit = ["mixin.master_data"]
     _description = "Amortization Type"

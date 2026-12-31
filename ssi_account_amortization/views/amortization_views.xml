@@ -68,10 +68,6 @@
                 <field name="date" />
                 <field name="amount" />
                 <field name="amount_residual" />
-                <field name="account_id" />
-                <field name="contra_account_id" />
-                <field name="journal_id" />
-                <field name="analytic_id" />
             </xpath>
             <xpath expr="//page[@name='note']" position="before">
                 <page name="schedule" string="Schedule">
@@ -138,6 +134,14 @@
                             </group>
                         </form>
                     </field>
+                </page>
+                <page name="accounting" string="Accounting">
+                    <group name="accounting_1" colspan="4" col="2">
+                        <field name="journal_id" />
+                        <field name="account_id" />
+                        <field name="contra_account_id" />
+                        <field name="analytic_id" />
+                    </group>
                 </page>
             </xpath>
         </data>

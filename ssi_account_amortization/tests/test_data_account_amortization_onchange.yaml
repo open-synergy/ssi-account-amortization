@@ -1,0 +1,219 @@
+scenarios:
+  - name: "Setting the type fills the accounts and the journal"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMO"
+          code: "XAMOJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMO"
+          code: "XAMO01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMO"
+          code: "XAMO02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMO"
+          code: "XAMOT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Set the amortization type"
+        action: "form"
+        model: "account.amortization"
+        save: false
+        ops:
+          - set: {source: "manual"}
+          - set: {date: 2024-01-01}
+          - set: {date_start: 2024-02-01}
+          - set: {period_number: 1}
+          - set: {amount: 1000.0}
+          - set: {type_id: "REC: amortization_type"}
+          - assert:
+              account_id:
+                type: "m2o"
+                expected: "REC: debit_account"
+              contra_account_id:
+                type: "m2o"
+                expected: "REC: contra_account"
+              journal_id:
+                type: "m2o"
+                expected: "REC: journal"
+
+  - name: "Clearing the type empties the accounts and the journal"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMP"
+          code: "XAMPJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMP"
+          code: "XAMP01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMP"
+          code: "XAMP02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMP"
+          code: "XAMPT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Set and clear the amortization type"
+        action: "form"
+        model: "account.amortization"
+        save: false
+        ops:
+          - set: {source: "manual"}
+          - set: {date: 2024-01-01}
+          - set: {date_start: 2024-02-01}
+          - set: {period_number: 1}
+          - set: {amount: 1000.0}
+          - set: {type_id: "REC: amortization_type"}
+          - set: {type_id: "EVAL: env['account.amortization_type']"}
+          - assert:
+              account_id:
+                type: "value"
+                operator: "is_falsy"
+              contra_account_id:
+                type: "value"
+                operator: "is_falsy"
+              journal_id:
+                type: "value"
+                operator: "is_falsy"
+
+  - name: "Changing the source clears the journal item"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMQ"
+          code: "XAMQJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMQ"
+          code: "XAMQ01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMQ"
+          code: "XAMQ02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMQ"
+          code: "XAMQT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Switch the source twice"
+        action: "form"
+        model: "account.amortization"
+        save: false
+        ops:
+          - set: {source: "manual"}
+          - set: {date: 2024-01-01}
+          - set: {date_start: 2024-02-01}
+          - set: {period_number: 1}
+          - set: {amount: 1000.0}
+          - set: {type_id: "REC: amortization_type"}
+          - set: {source: "move"}
+          - set: {source: "manual"}
+          - assert:
+              move_line_id:
+                type: "value"
+                operator: "is_falsy"
