@@ -28,7 +28,7 @@ class AccountAmortization(models.Model):
         :raises ValidationError: when the company of the operating unit is
             not the company of the document
         """
-        for record in self:
+        for record in self.sudo():
             unit = record.operating_unit_id
             if unit and record.company_id and unit.company_id != record.company_id:
                 error_message = (
