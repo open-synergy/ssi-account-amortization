@@ -5,6 +5,22 @@ odoo.define("ssi_account_amortization.account_amortization_type_tour", function 
 
     var tour = require("web_tour.tour");
 
+    // When the navbar is too narrow, Odoo moves the last sections into the
+    // "+" dropdown (o_extra_menu_items), where nested dropdowns are always
+    // shown once it is open. The step matches either the section in the bar
+    // or, when it is folded away, the overflow toggle.
+    var openMenuSectionStep = function (content, xmlid) {
+        var section = '.o_menu_sections [data-menu-xmlid="' + xmlid + '"]';
+        var toggle = ".o_menu_sections .o_extra_menu_items > a.dropdown-toggle";
+        return {
+            content: content,
+            trigger: section + ", " + toggle,
+            run: function () {
+                this.$anchor[0].click();
+            },
+        };
+    };
+
     var openList = function () {
         return [
             tour.stepUtils.showAppsMenuItem(),
@@ -13,11 +29,10 @@ odoo.define("ssi_account_amortization.account_amortization_type_tour", function 
                 trigger:
                     '.o_app[data-menu-xmlid="ssi_financial_accounting.menu_root_financial_accounting"]',
             },
-            {
-                content: "Open the Configuration menu",
-                trigger:
-                    '.o_menu_sections [data-menu-xmlid="ssi_financial_accounting.menu_financial_accounting_configuration"]',
-            },
+            openMenuSectionStep(
+                "Open the Configuration menu",
+                "ssi_financial_accounting.menu_financial_accounting_configuration"
+            ),
             {
                 content: "Open the Amortization Types menu",
                 trigger:

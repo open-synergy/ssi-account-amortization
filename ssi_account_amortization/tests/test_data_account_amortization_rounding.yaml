@@ -91,7 +91,7 @@ scenarios:
         asserts:
           amount:
             type: "value"
-            expected: "EVAL: env.company.currency_id.round(333.33)"
+            expected: 333.33
 
       - step: "Get the line of 2024-03-31"
         action: "search"
@@ -108,7 +108,7 @@ scenarios:
         asserts:
           amount:
             type: "value"
-            expected: "EVAL: env.company.currency_id.round(333.33)"
+            expected: 333.33
 
       - step: "Get the line of 2024-04-30"
         action: "search"
@@ -125,7 +125,7 @@ scenarios:
         asserts:
           amount:
             type: "value"
-            expected: "EVAL: env.company.currency_id.round(333.34)"
+            expected: 333.34
 
   - name: "A single period takes the whole amount"
     steps:
@@ -225,4 +225,4 @@ scenarios:
         asserts:
           amount:
             type: "value"
-            expected: "EVAL: env.company.currency_id.round(1000.0)"
+            expected: 1000.0

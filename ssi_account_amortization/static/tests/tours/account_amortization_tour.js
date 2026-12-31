@@ -65,13 +65,6 @@ odoo.define("ssi_account_amortization.account_amortization_tour", function (requ
                 in_modal: false,
             },
             {
-                content: "Journal is filled from the type",
-                trigger: ".o_field_many2one[name='journal_id']",
-                run: function () {
-                    // Assertion only.
-                },
-            },
-            {
                 content: "Select the Source",
                 trigger: "select.o_field_widget[name='source']",
                 run: "text Manual",
@@ -103,6 +96,13 @@ odoo.define("ssi_account_amortization.account_amortization_tour", function (requ
             {
                 content: "Open the Accounting tab",
                 trigger: ".nav-link:contains(Accounting)",
+            },
+            {
+                content: "Journal is filled from the type",
+                trigger: ".o_field_many2one[name='journal_id']",
+                run: function () {
+                    // Assertion only.
+                },
             },
             {
                 content: "Amortization Account is filled",
