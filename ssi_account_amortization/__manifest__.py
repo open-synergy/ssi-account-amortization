@@ -29,6 +29,7 @@
     "data": [
         "security/ir_module_category_data.xml",
         "security/res_group_data.xml",
+        "security/ir_rule_data.xml",
         "security/ir.model.access.csv",
         "data/ir_sequence_data.xml",
         "data/sequence_template_data.xml",
