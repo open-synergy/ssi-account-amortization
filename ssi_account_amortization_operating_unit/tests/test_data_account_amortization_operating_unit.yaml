@@ -1,0 +1,236 @@
+options:
+  auto_refresh: true
+
+scenarios:
+  - name: "The operating unit is stored and scopes the record rule"
+    steps:
+      - step: "Get the demo amortization type"
+        action: "ref"
+        xml_id: "ssi_account_amortization.demo_amortization_type1"
+        save_as: "amortization_type"
+      - step: "Create amortization of the main operating unit"
+        action: "create"
+        model: "account.amortization"
+        save_as: "doc_ou"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2020-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: amortization_type.journal_id.id"
+          account_id: "REC: amortization_type.account_id.id"
+          contra_account_id: "REC: amortization_type.contra_account_id.id"
+          period_number: 2
+          amount: 200.0
+          company_id: "REF: base.main_company"
+          operating_unit_id: "REF: operating_unit.main_operating_unit"
+          user_id: "REF: base.user_root"
+
+      - step: "The operating unit is stored"
+        action: "assert"
+        target: "doc_ou"
+        asserts:
+          operating_unit_id.code:
+            type: "value"
+            expected: "EVAL: env.ref('operating_unit.main_operating_unit').code"
+
+      - step: "Create user of the main operating unit"
+        action: "create"
+        model: "res.users"
+        save_as: "user_a"
+        values:
+          name: "amz_ou_user_a"
+          login: "EVAL: 'amz_ou_user_a_%s' % datetime.now().timestamp()"
+          email: "amz_ou_user_a@example.com"
+          company_id: "REF: base.main_company"
+          company_ids: [[6, 0, ["REF: base.main_company"]]]
+          groups_id:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: base.group_user",
+                  "REF: ssi_account_amortization.amortization_viewer_group",
+                  "REF:
+                  ssi_account_amortization_operating_unit.account_amortization_ou_group",
+                ],
+              ],
+            ]
+          assigned_operating_unit_ids:
+            [[6, 0, ["REF: operating_unit.main_operating_unit"]]]
+      - step: "Create user of another operating unit"
+        action: "create"
+        model: "res.users"
+        save_as: "user_b"
+        values:
+          name: "amz_ou_user_b"
+          login: "EVAL: 'amz_ou_user_b_%s' % datetime.now().timestamp()"
+          email: "amz_ou_user_b@example.com"
+          company_id: "REF: base.main_company"
+          company_ids: [[6, 0, ["REF: base.main_company"]]]
+          groups_id:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: base.group_user",
+                  "REF: ssi_account_amortization.amortization_viewer_group",
+                  "REF:
+                  ssi_account_amortization_operating_unit.account_amortization_ou_group",
+                ],
+              ],
+            ]
+          assigned_operating_unit_ids:
+            [[6, 0, ["REF: operating_unit.b2b_operating_unit"]]]
+
+      - step: "User of the same operating unit finds the document"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "=", "REC: doc_ou.id"]]
+        save_as: "found_a"
+        as_user: "user_a"
+        expect_count: 1
+
+      - step: "User of another operating unit finds nothing"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "=", "REC: doc_ou.id"]]
+        save_as: "found_b"
+        as_user: "user_b"
+        expect_count: 0
+
+  - name: "An operating unit of another company is rejected"
+    steps:
+      - step: "Get the demo amortization type"
+        action: "ref"
+        xml_id: "ssi_account_amortization.demo_amortization_type1"
+        save_as: "amortization_type"
+      - step: "Create company B"
+        action: "create"
+        model: "res.company"
+        save_as: "company_b"
+        values:
+          name: "Amortization OU Company B1"
+      - step: "Company B document with a main company unit"
+        action: "create"
+        model: "account.amortization"
+        context:
+          allowed_company_ids: ["REC: company_b.id"]
+        expect_error:
+          type: "ValidationError"
+          message_contains: "belongs to company"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2020-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: amortization_type.journal_id.id"
+          account_id: "REC: amortization_type.account_id.id"
+          contra_account_id: "REC: amortization_type.contra_account_id.id"
+          period_number: 2
+          amount: 200.0
+          company_id: "REC: company_b.id"
+          operating_unit_id: "REF: operating_unit.main_operating_unit"
+          user_id: "REF: base.user_root"
+
+  - name: "Company ownership no longer shows documents of another company"
+    steps:
+      - step: "Get the demo amortization type"
+        action: "ref"
+        xml_id: "ssi_account_amortization.demo_amortization_type1"
+        save_as: "amortization_type"
+      - step: "Create company B"
+        action: "create"
+        model: "res.company"
+        save_as: "company_b"
+        values:
+          name: "Amortization OU Company B2"
+      - step: "Create operating unit of company B"
+        action: "create"
+        model: "operating.unit"
+        save_as: "unit_b"
+        values:
+          name: "Amortization Unit Company B"
+          code: "XAMZB"
+          partner_id: "REF: base.main_partner"
+          company_id: "REC: company_b.id"
+      - step: "Create company B document with its own unit"
+        action: "create"
+        model: "account.amortization"
+        save_as: "doc_b"
+        context:
+          allowed_company_ids: ["REC: company_b.id"]
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2020-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: amortization_type.journal_id.id"
+          account_id: "REC: amortization_type.account_id.id"
+          contra_account_id: "REC: amortization_type.contra_account_id.id"
+          period_number: 2
+          amount: 200.0
+          company_id: "REC: company_b.id"
+          operating_unit_id: "REC: unit_b.id"
+          user_id: "REF: base.user_root"
+      - step: "Create main company document"
+        action: "create"
+        model: "account.amortization"
+        save_as: "doc_main"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2020-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: amortization_type.journal_id.id"
+          account_id: "REC: amortization_type.account_id.id"
+          contra_account_id: "REC: amortization_type.contra_account_id.id"
+          period_number: 2
+          amount: 200.0
+          company_id: "REF: base.main_company"
+          operating_unit_id: "REF: operating_unit.main_operating_unit"
+          user_id: "REF: base.user_root"
+      - step: "Create user of the Company group"
+        action: "create"
+        model: "res.users"
+        save_as: "user_company"
+        values:
+          name: "amz_ou_user_company"
+          login: "EVAL: 'amz_ou_user_company_%s' % datetime.now().timestamp()"
+          email: "amz_ou_user_company@example.com"
+          company_id: "REF: base.main_company"
+          company_ids: [[6, 0, ["REF: base.main_company"]]]
+          groups_id:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: base.group_user",
+                  "REF: ssi_account_amortization.amortization_viewer_group",
+                  "REF:
+                  ssi_account_amortization_operating_unit.account_amortization_ou_group",
+                  "REF: ssi_account_amortization.amortization_company_group",
+                ],
+              ],
+            ]
+          assigned_operating_unit_ids:
+            [[6, 0, ["REF: operating_unit.main_operating_unit"]]]
+
+      - step: "Company user does not see the company B document"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "=", "REC: doc_b.id"]]
+        save_as: "found_b"
+        as_user: "user_company"
+        expect_count: 0
+
+      - step: "Company user sees the main company document"
+        action: "search"
+        model: "account.amortization"
+        domain: [["id", "=", "REC: doc_main.id"]]
+        save_as: "found_main"
+        as_user: "user_company"
+        expect_count: 1

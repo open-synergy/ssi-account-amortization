@@ -9,7 +9,7 @@
     <field name="groups" eval="[(4, ref('account_amortization_ou_group'))]" />
     <field
             name="domain_force"
-        >[('operating_unit_id','in',[g.id for g in user.operating_unit_ids])]</field>
+        >[('operating_unit_id','in',[g.id for g in user.operating_unit_ids]), ('company_id','=',user.company_id.id)]</field>
     <field name="perm_unlink" eval="1" />
     <field name="perm_write" eval="1" />
     <field name="perm_read" eval="1" />

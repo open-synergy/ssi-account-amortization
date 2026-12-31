@@ -12,10 +12,13 @@
     "depends": [
         "ssi_account_amortization",
         "ssi_operating_unit_mixin",
+        "ssi_financial_accounting_operating_unit",
+        "web_tour",
     ],
     "data": [
         "security/res_group/res_group_data.xml",
         "security/ir_rule/ir_rule_data.xml",
         "views/amortization_views.xml",
+        "views/assets.xml",
     ],
 }

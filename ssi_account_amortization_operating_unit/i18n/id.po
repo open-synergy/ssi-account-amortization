@@ -40,3 +40,19 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:ssi_account_amortization_operating_unit.amortization_view_search
 msgid "Operating Unit"
 msgstr ""
+
+#. module: ssi_account_amortization_operating_unit
+#: code:addons/ssi_account_amortization_operating_unit/models/account_amortization.py:0
+#, python-format
+msgid ""
+"\n"
+"Context: Check operating unit company\n"
+"Database ID: %s\n"
+"Problem: Operating unit %s belongs to company %s, not %s\n"
+"Solution: Choose an operating unit of the document company\n"
+msgstr ""
+"\n"
+"Konteks: Memeriksa perusahaan unit operasi\n"
+"ID Basis Data: %s\n"
+"Masalah: Unit operasi %s milik perusahaan %s, bukan %s\n"
+"Solusi: Pilih unit operasi milik perusahaan dokumen\n"
