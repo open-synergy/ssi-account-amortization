@@ -8,6 +8,13 @@ Account Amortization - Operating Unit Integration
 
 This module integrates Operating Unit support into the Account Amortization module.
 It allows account amortization documents to be scoped to a specific operating unit.
+The journal entry of every schedule line carries the operating unit of its
+amortization document.
+
+Work Instruction
+================
+
+* `Create Amortization <docs/account_amortization/01-create.html>`_
 
 
 Bug Tracker

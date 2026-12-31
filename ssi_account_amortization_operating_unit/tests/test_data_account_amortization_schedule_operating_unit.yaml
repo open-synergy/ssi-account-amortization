@@ -1,0 +1,157 @@
+options:
+  auto_refresh: true
+
+scenarios:
+  - name: "Posted entries carry the operating unit of the amortization"
+    steps:
+      - step: "Get the demo amortization type"
+        action: "ref"
+        xml_id: "ssi_account_amortization.demo_amortization_type1"
+        save_as: "amortization_type"
+      - step: "Create amortization of the main operating unit"
+        action: "create"
+        model: "account.amortization"
+        save_as: "doc_ou"
+        as_user: "base.user_admin"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2020-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: amortization_type.journal_id.id"
+          account_id: "REC: amortization_type.account_id.id"
+          contra_account_id: "REC: amortization_type.contra_account_id.id"
+          period_number: 2
+          amount: 200.0
+          operating_unit_id: "REF: operating_unit.main_operating_unit"
+      - step: "Create user whose default unit is another one"
+        action: "create"
+        model: "res.users"
+        save_as: "user_b"
+        values:
+          name: "amz_ou_poster"
+          login: "EVAL: 'amz_ou_poster_%s' % datetime.now().timestamp()"
+          email: "amz_ou_poster@example.com"
+          company_id: "REF: base.main_company"
+          company_ids: [[6, 0, ["REF: base.main_company"]]]
+          groups_id:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: base.group_user",
+                  "REF: account.group_account_manager",
+                  "REF: ssi_account_amortization.amortization_validator_group",
+                  "REF: ssi_account_amortization.amortization_all_group",
+                ],
+              ],
+            ]
+          assigned_operating_unit_ids:
+            [
+              [
+                6,
+                0,
+                [
+                  "REF: operating_unit.main_operating_unit",
+                  "REF: operating_unit.b2b_operating_unit",
+                ],
+              ],
+            ]
+          default_operating_unit_id: "REF: operating_unit.b2b_operating_unit"
+
+      - step: "Compute amortization schedule"
+        action: "call"
+        target: "doc_ou"
+        method: "action_compute_amortization_schedule"
+        as_user: "base.user_admin"
+
+      - step: "Confirm amortization"
+        action: "call"
+        target: "doc_ou"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+
+      - step: "Approve amortization"
+        action: "call"
+        target: "doc_ou"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "open"
+
+      - step: "Get the line of 2020-01-31"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: doc_ou.id"]
+          - ["date", "=", "2020-01-31"]
+        save_as: "line_1"
+        expect_count: 1
+
+      - step: "Get the line of 2020-02-29"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: doc_ou.id"]
+          - ["date", "=", "2020-02-29"]
+        save_as: "line_2"
+        expect_count: 1
+
+      - step: "Post the first line as the other user"
+        action: "call"
+        target: "line_1"
+        method: "action_create_account_move"
+        as_user: "user_b"
+
+      - step: "The entry of the manually posted line carries the document unit"
+        action: "assert"
+        target: "line_1"
+        asserts:
+          state:
+            type: "value"
+            expected: "post"
+          move_id.operating_unit_id.code:
+            type: "value"
+            expected: "EVAL: env.ref('operating_unit.main_operating_unit').code"
+
+      - step: "Both journal items of the manually posted line carry the document unit"
+        action: "search"
+        model: "account.move.line"
+        domain:
+          - ["move_id", "=", "REC: line_1.move_id.id"]
+          - ["operating_unit_id", "=", "REF: operating_unit.main_operating_unit"]
+        save_as: "items_line_1"
+        expect_count: 2
+
+      - step: "Run the scheduled posting as the other user"
+        action: "call"
+        target: "line_2"
+        method: "cron_create_account_move"
+        as_user: "user_b"
+
+      - step: "The entry of the scheduled line carries the document unit"
+        action: "assert"
+        target: "line_2"
+        asserts:
+          state:
+            type: "value"
+            expected: "post"
+          move_id.operating_unit_id.code:
+            type: "value"
+            expected: "EVAL: env.ref('operating_unit.main_operating_unit').code"
+
+      - step: "Both journal items of the scheduled line carry the document unit"
+        action: "search"
+        model: "account.move.line"
+        domain:
+          - ["move_id", "=", "REC: line_2.move_id.id"]
+          - ["operating_unit_id", "=", "REF: operating_unit.main_operating_unit"]
+        save_as: "items_line_2"
+        expect_count: 2

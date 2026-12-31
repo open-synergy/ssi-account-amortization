@@ -4,4 +4,5 @@
 
 from . import (
     account_amortization,
+    account_amortization_schedule,
 )
