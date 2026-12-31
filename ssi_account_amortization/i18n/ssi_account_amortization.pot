@@ -14,6 +14,19 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: ssi_account_amortization
+#: code:addons/ssi_account_amortization/models/account_amortization.py:0
+#, python-format
+msgid ""
+"\n"
+"            Document Type: %s\n"
+"            Context: Cancel document\n"
+"            Database ID: %s\n"
+"            Problem: One or more amortization schedule already posted\n"
+"            Solution: Cancel posted amortization schedule\n"
+"            "
+msgstr ""
+
+#. module: ssi_account_amortization
 #: model:ir.model.fields,field_description:ssi_account_amortization.field_account_amortization__name
 msgid "# Document"
 msgstr ""
@@ -31,6 +44,11 @@ msgstr ""
 #. module: ssi_account_amortization
 #: model:ir.model,name:ssi_account_amortization.model_account_amortization
 msgid "Account Amortization"
+msgstr ""
+
+#. module: ssi_account_amortization
+#: model_terms:ir.ui.view,arch_db:ssi_account_amortization.amortization_view_form
+msgid "Accounting"
 msgstr ""
 
 #. module: ssi_account_amortization
@@ -111,8 +129,8 @@ msgid "Allowed Policy Templates"
 msgstr ""
 
 #. module: ssi_account_amortization
-#: code:addons/ssi_account_amortization/models/amortization_schedule.py:0
-#: code:addons/ssi_account_amortization/models/amortization_schedule.py:0
+#: code:addons/ssi_account_amortization/models/account_amortization_schedule.py:0
+#: code:addons/ssi_account_amortization/models/account_amortization_schedule.py:0
 #: model:ir.model.fields,field_description:ssi_account_amortization.field_account_amortization_schedule__amortization_id
 #: model:ir.module.category,name:ssi_account_amortization.amortization_data_ownership_module_category
 #: model:ir.module.category,name:ssi_account_amortization.amortization_module_category
@@ -178,6 +196,13 @@ msgstr ""
 #: model:ir.actions.act_window,name:ssi_account_amortization.account_amortization_type_action
 #: model:ir.ui.menu,name:ssi_account_amortization.account_amortization_type_menu
 msgid "Amortization Types"
+msgstr ""
+
+#. module: ssi_account_amortization
+#: model:ir.actions.server,name:ssi_account_amortization.cron_create_amortization_account_move_ir_actions_server
+#: model:ir.cron,cron_name:ssi_account_amortization.cron_create_amortization_account_move
+#: model:ir.cron,name:ssi_account_amortization.cron_create_amortization_account_move
+msgid "Amortization: Post Due Schedule Lines"
 msgstr ""
 
 #. module: ssi_account_amortization
