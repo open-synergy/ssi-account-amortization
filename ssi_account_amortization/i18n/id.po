@@ -7,12 +7,33 @@ msgstr ""
 "Project-Id-Version: Odoo Server 14.0\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Language-Team: Indonesian <https://tutur.undagi.io/projects/ssi-account-"
+"amortization-14/ssi_account_amortization/id/>\n"
+"Language: id\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Language: id\n"
+
+#. module: ssi_account_amortization
+#: code:addons/ssi_account_amortization/models/account_amortization.py:0
+#, python-format
+msgid ""
+"\n"
+"            Document Type: %s\n"
+"            Context: Cancel document\n"
+"            Database ID: %s\n"
+"            Problem: One or more amortization schedule already posted\n"
+"            Solution: Cancel posted amortization schedule\n"
+"            "
+msgstr ""
+"\n"
+"            Jenis Dokumen: %s\n"
+"            Konteks: Membatalkan dokumen\n"
+"            ID Basis Data: %s\n"
+"            Masalah: Satu atau lebih jadwal amortisasi sudah diposting\n"
+"            Solusi: Batalkan jadwal amortisasi yang sudah diposting\n"
+"            "
 
 #. module: ssi_account_amortization
 #: model:ir.model.fields,field_description:ssi_account_amortization.field_account_amortization__name
@@ -33,6 +54,11 @@ msgstr ""
 #: model:ir.model,name:ssi_account_amortization.model_account_amortization
 msgid "Account Amortization"
 msgstr ""
+
+#. module: ssi_account_amortization
+#: model_terms:ir.ui.view,arch_db:ssi_account_amortization.amortization_view_form
+msgid "Accounting"
+msgstr "Akuntansi"
 
 #. module: ssi_account_amortization
 #: model:base.automation,name:ssi_account_amortization.amortization_open_2_done
@@ -113,7 +139,6 @@ msgstr ""
 
 #. module: ssi_account_amortization
 #: code:addons/ssi_account_amortization/models/account_amortization_schedule.py:0
-#: code:addons/ssi_account_amortization/models/account_amortization_schedule.py:0
 #: model:ir.model.fields,field_description:ssi_account_amortization.field_account_amortization_schedule__amortization_id
 #: model:ir.module.category,name:ssi_account_amortization.amortization_data_ownership_module_category
 #: model:ir.module.category,name:ssi_account_amortization.amortization_module_category
@@ -180,6 +205,13 @@ msgstr ""
 #: model:ir.ui.menu,name:ssi_account_amortization.account_amortization_type_menu
 msgid "Amortization Types"
 msgstr ""
+
+#. module: ssi_account_amortization
+#: model:ir.actions.server,name:ssi_account_amortization.cron_create_amortization_account_move_ir_actions_server
+#: model:ir.cron,cron_name:ssi_account_amortization.cron_create_amortization_account_move
+#: model:ir.cron,name:ssi_account_amortization.cron_create_amortization_account_move
+msgid "Amortization: Post Due Schedule Lines"
+msgstr "Amortisasi: Posting Baris Jadwal yang Jatuh Tempo"
 
 #. module: ssi_account_amortization
 #: model:ir.actions.act_window,name:ssi_account_amortization.amortization_action
@@ -869,7 +901,8 @@ msgid ""
 "* Leave '/' to automatically generate number\n"
 "* Change '/' into any number/identifier to manually assign number.\n"
 "  Manual number assignment can be done in 'Draft' state\n"
-"  Only user with 'Can Manualy Assign Number' policy can manually assign number.\n"
+"  Only user with 'Can Manualy Assign Number' policy can manually assign "
+"number.\n"
 "* Transaction with number other than '/' can not be deleted."
 msgstr ""
 
@@ -986,33 +1019,3 @@ msgid ""
 "* Other states (e.g. confirmed, done, cancel) are added by derivative mixin\n"
 "  modules (such as confirm/done/cancel mixins) via 'selection_add'."
 msgstr ""
-
-#. module: ssi_account_amortization
-#: model_terms:ir.ui.view,arch_db:ssi_account_amortization.amortization_view_form
-msgid "Accounting"
-msgstr "Akuntansi"
-
-#. module: ssi_account_amortization
-#: model:ir.actions.server,name:ssi_account_amortization.cron_create_amortization_account_move_ir_actions_server
-msgid "Amortization: Post Due Schedule Lines"
-msgstr "Amortisasi: Posting Baris Jadwal yang Jatuh Tempo"
-
-#. module: ssi_account_amortization
-#: code:addons/ssi_account_amortization/models/account_amortization.py:0
-#, python-format
-msgid ""
-"\n"
-"            Document Type: %s\n"
-"            Context: Cancel document\n"
-"            Database ID: %s\n"
-"            Problem: One or more amortization schedule already posted\n"
-"            Solution: Cancel posted amortization schedule\n"
-"            "
-msgstr ""
-"\n"
-"            Jenis Dokumen: %s\n"
-"            Konteks: Membatalkan dokumen\n"
-"            ID Basis Data: %s\n"
-"            Masalah: Satu atau lebih jadwal amortisasi sudah diposting\n"
-"            Solusi: Batalkan jadwal amortisasi yang sudah diposting\n"
-"            "
