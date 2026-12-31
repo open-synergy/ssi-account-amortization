@@ -3,13 +3,21 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo import _, api, fields, models
+from odoo.tools.misc import format_date
 
 
-class AmortizationSchedule(models.Model):
+class AccountAmortizationSchedule(models.Model):
+    """One amortization period of an ``account.amortization``.
+
+    Each record holds the date and amount of one period, its state (draft,
+    manually controlled or posted) and the journal entry that it posts.
+    """
+
     _name = "account.amortization_schedule"
     _description = "Amortization Schedule"
 
     def _compute_amortization_state(self):
+        """Copy the state of the parent amortization onto each line."""
         for document in self:
             document.amortization_state = document.amortization_id.state
 
@@ -18,6 +26,7 @@ class AmortizationSchedule(models.Model):
         "move_id",
     )
     def _compute_state(self):
+        """Derive the line state from the manual flag and the entry."""
         for record in self:
             state = "draft"
 
@@ -84,7 +93,41 @@ class AmortizationSchedule(models.Model):
         compute_sudo=True,
     )
 
+    def name_get(self):
+        """Name each line by its amortization and period date.
+
+        :return: list of ``(id, name)``
+        :rtype: list
+        """
+        result = []
+        for record in self:
+            name = "%s - %s" % (
+                record.amortization_id.display_name,
+                format_date(self.env, record.date),
+            )
+            result.append((record.id, name))
+        return result
+
+    @api.model
+    def _name_search(
+        self, name="", args=None, operator="ilike", limit=100, name_get_uid=None
+    ):
+        """Search lines by the number of their amortization.
+
+        :param name: text typed by the user
+        :param args: additional search domain
+        :param operator: comparison operator
+        :param limit: maximum number of records
+        :param name_get_uid: user used to read the names
+        :return: IDs of the matching lines
+        """
+        domain = list(args or [])
+        if name:
+            domain.append(("amortization_id.name", operator, name))
+        return self._search(domain, limit=limit, access_rights_uid=name_get_uid)
+
     def action_create_account_move(self):
+        """Post the entry of each line and refresh the residual."""
         for document in self:
             document._create_account_move()
             document.write(
@@ -95,6 +138,11 @@ class AmortizationSchedule(models.Model):
             document.amortization_id._compute_move_line()
 
     def action_remove_account_move(self):
+        """Delete the posted entry of each line and return it to draft.
+
+        The entry is unreconciled first when the amortization has a source
+        journal item.
+        """
         for document in self:
             document._remove_account_move()
             document.write(
@@ -104,6 +152,7 @@ class AmortizationSchedule(models.Model):
             )
 
     def action_mark_as_manual(self):
+        """Flag each line as settled outside this module."""
         for record in self:
             record.write(
                 {
@@ -112,6 +161,7 @@ class AmortizationSchedule(models.Model):
             )
 
     def action_unmark_as_manual(self):
+        """Remove the settled-outside-the-module flag from each line."""
         for record in self:
             record.write(
                 {
@@ -120,6 +170,10 @@ class AmortizationSchedule(models.Model):
             )
 
     def _remove_account_move(self):
+        """Delete the journal entry of a single line.
+
+        The source journal item is unreconciled first, when there is one.
+        """
         self.ensure_one()
 
         if self.amortization_id.move_line_id:
@@ -130,10 +184,19 @@ class AmortizationSchedule(models.Model):
         move.with_context(force_delete=True).unlink()
 
     def _unreconcile_account_move(self):
+        """Unreconcile the journal item of a single line."""
         self.ensure_one()
         self.move_line_id.remove_move_reconcile()
 
     def _create_account_move(self):
+        """Create and post the journal entry of a single line.
+
+        The entry holds the amortization item and its contra item. The
+        amortization item is stored on the line and reconciled with the
+        source journal item when there is one.
+
+        :return: the posted ``account.move``
+        """
         self.ensure_one()
         obj_move = self.env["account.move"]
         obj_aml = self.env["account.move.line"]
@@ -152,12 +215,20 @@ class AmortizationSchedule(models.Model):
         return move
 
     def _reconcile_account_move(self):
+        """Reconcile the source journal item with the posted line item."""
         self.ensure_one()
         aml_to_be_reconcile = self.amortization_id.move_line_id
         aml_to_be_reconcile += self.move_line_id
         aml_to_be_reconcile.reconcile()
 
     def _prepare_account_move(self):
+        """Prepare the header values of the journal entry.
+
+        Override this method to add values.
+
+        :return: values for ``account.move``
+        :rtype: dict
+        """
         self.ensure_one()
         amortization = self.amortization_id
         return {
@@ -168,6 +239,15 @@ class AmortizationSchedule(models.Model):
         }
 
     def _prepare_amortization_aml(self, move):
+        """Prepare the values of the amortization journal item.
+
+        Partner and analytic account come from the source journal item.
+        Override this method to add values.
+
+        :param move: journal entry that receives the item
+        :return: values for ``account.move.line``
+        :rtype: dict
+        """
         self.ensure_one()
         debit, credit = self._get_aml_amount()
         amortization = self.amortization_id
@@ -192,6 +272,15 @@ class AmortizationSchedule(models.Model):
         }
 
     def _prepare_contra_amortization_aml(self, move):
+        """Prepare the values of the contra journal item.
+
+        The analytic account comes from the amortization. Override this
+        method to add values.
+
+        :param move: journal entry that receives the item
+        :return: values for ``account.move.line``
+        :rtype: dict
+        """
         self.ensure_one()
         debit, credit = self._get_aml_amount(True)
         amortization = self.amortization_id
@@ -206,6 +295,14 @@ class AmortizationSchedule(models.Model):
         }
 
     def _get_aml_amount(self, contra=False):
+        """Return the debit and credit of a journal item of the line.
+
+        The side follows the direction of the amortization type.
+
+        :param contra: swap both sides for the contra item
+        :return: tuple ``(debit, credit)``
+        :rtype: tuple
+        """
         self.ensure_one()
         amortization = self.amortization_id
         direction = amortization.type_id.direction
@@ -221,11 +318,16 @@ class AmortizationSchedule(models.Model):
         return debit, credit
 
     def cron_create_account_move(self):
+        """Post the due lines of amortizations in progress.
+
+        Every draft line dated today or earlier is posted, so runs that
+        were missed are caught up.
+        """
         date_now = fields.Date.today()
         schedule_ids = self.search(
             [
                 ("amortization_id.state", "=", "open"),
-                ("date", "=", date_now),
+                ("date", "<=", date_now),
                 ("state", "=", "draft"),
             ]
         )

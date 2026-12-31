@@ -1,0 +1,402 @@
+options:
+  auto_refresh: true
+
+scenarios:
+  - name: "The scheduled action exists and calls the posting method"
+    steps:
+      - step: "Get the scheduled action"
+        action: "ref"
+        xml_id: "ssi_account_amortization.cron_create_amortization_account_move"
+        save_as: "cron"
+
+      - step: "Assert the scheduled action is active and calls the method"
+        action: "assert"
+        target: "cron"
+        asserts:
+          active:
+            type: "value"
+            expected: true
+          code:
+            type: "value"
+            expected: "model.cron_create_account_move()"
+
+  - name: "Past due lines of an amortization in progress are posted"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMA"
+          code: "XAMAJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMA"
+          code: "XAMA01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMA"
+          code: "XAMA02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMA"
+          code: "XAMAT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create amortization with manual source"
+        action: "create"
+        model: "account.amortization"
+        save_as: "amortization"
+        as_user: "base.user_admin"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2020-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 2
+          amount: 200.0
+
+      - step: "Compute amortization schedule"
+        action: "call"
+        target: "amortization"
+        method: "action_compute_amortization_schedule"
+        as_user: "base.user_admin"
+
+      - step: "Confirm amortization"
+        action: "call"
+        target: "amortization"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+
+      - step: "Approve amortization (to open)"
+        action: "call"
+        target: "amortization"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "open"
+
+      - step: "Get the lines of the past due amortization"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+        save_as: "lines"
+        order: "date asc"
+
+      - step: "Run the scheduled posting"
+        action: "call"
+        target: "lines"
+        method: "cron_create_account_move"
+
+      - step: "Get the line of 2020-01-31"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2020-01-31"]
+        save_as: "line_1"
+        expect_count: 1
+
+      - step: "Assert the line of 2020-01-31"
+        action: "assert"
+        target: "line_1"
+        asserts:
+          state:
+            type: "value"
+            expected: "post"
+          move_id:
+            type: "value"
+            operator: "is_truthy"
+
+      - step: "Get the line of 2020-02-29"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2020-02-29"]
+        save_as: "line_2"
+        expect_count: 1
+
+      - step: "Assert the line of 2020-02-29"
+        action: "assert"
+        target: "line_2"
+        asserts:
+          state:
+            type: "value"
+            expected: "post"
+          move_id:
+            type: "value"
+            operator: "is_truthy"
+
+  - name: "Future lines stay in draft"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMF"
+          code: "XAMFJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMF"
+          code: "XAMF01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMF"
+          code: "XAMF02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMF"
+          code: "XAMFT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create amortization with manual source"
+        action: "create"
+        model: "account.amortization"
+        save_as: "amortization"
+        as_user: "base.user_admin"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2099-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 1
+          amount: 100.0
+
+      - step: "Compute amortization schedule"
+        action: "call"
+        target: "amortization"
+        method: "action_compute_amortization_schedule"
+        as_user: "base.user_admin"
+
+      - step: "Confirm amortization"
+        action: "call"
+        target: "amortization"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+
+      - step: "Approve amortization (to open)"
+        action: "call"
+        target: "amortization"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "open"
+
+      - step: "Get the lines of the future amortization"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+        save_as: "lines"
+        order: "date asc"
+
+      - step: "Run the scheduled posting"
+        action: "call"
+        target: "lines"
+        method: "cron_create_account_move"
+
+      - step: "Get the line of 2099-01-31"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2099-01-31"]
+        save_as: "line_1"
+        expect_count: 1
+
+      - step: "Assert the line of 2099-01-31"
+        action: "assert"
+        target: "line_1"
+        asserts:
+          state:
+            type: "value"
+            expected: "draft"
+          move_id:
+            type: "value"
+            operator: "is_falsy"
+
+  - name: "Lines of a draft amortization stay in draft"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMD"
+          code: "XAMDJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMD"
+          code: "XAMD01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMD"
+          code: "XAMD02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMD"
+          code: "XAMDT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create amortization with manual source"
+        action: "create"
+        model: "account.amortization"
+        save_as: "amortization"
+        as_user: "base.user_admin"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2020-01-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 1
+          amount: 100.0
+
+      - step: "Compute amortization schedule"
+        action: "call"
+        target: "amortization"
+        method: "action_compute_amortization_schedule"
+        as_user: "base.user_admin"
+
+      - step: "Get the lines of the draft amortization"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+        save_as: "lines"
+        order: "date asc"
+
+      - step: "Run the scheduled posting"
+        action: "call"
+        target: "lines"
+        method: "cron_create_account_move"
+
+      - step: "Get the line of 2020-01-31"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2020-01-31"]
+        save_as: "line_1"
+        expect_count: 1
+
+      - step: "Assert the line of 2020-01-31"
+        action: "assert"
+        target: "line_1"
+        asserts:
+          state:
+            type: "value"
+            expected: "draft"
+          move_id:
+            type: "value"
+            operator: "is_falsy"

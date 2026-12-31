@@ -1,0 +1,228 @@
+options:
+  auto_refresh: true
+
+scenarios:
+  - name: "The last schedule line absorbs the rounding difference"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMN"
+          code: "XAMNJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMN"
+          code: "XAMN01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMN"
+          code: "XAMN02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMN"
+          code: "XAMNT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create amortization with manual source"
+        action: "create"
+        model: "account.amortization"
+        save_as: "amortization"
+        as_user: "base.user_admin"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2024-02-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 3
+          amount: 1000.0
+
+      - step: "Compute amortization schedule"
+        action: "call"
+        target: "amortization"
+        method: "action_compute_amortization_schedule"
+        as_user: "base.user_admin"
+
+      - step: "Get the line of 2024-02-29"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2024-02-29"]
+        save_as: "line_1"
+        expect_count: 1
+
+      - step: "Assert the amount of line_1"
+        action: "assert"
+        target: "line_1"
+        asserts:
+          amount:
+            type: "value"
+            expected: "EVAL: env.company.currency_id.round(333.33)"
+
+      - step: "Get the line of 2024-03-31"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2024-03-31"]
+        save_as: "line_2"
+        expect_count: 1
+
+      - step: "Assert the amount of line_2"
+        action: "assert"
+        target: "line_2"
+        asserts:
+          amount:
+            type: "value"
+            expected: "EVAL: env.company.currency_id.round(333.33)"
+
+      - step: "Get the line of 2024-04-30"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2024-04-30"]
+        save_as: "line_3"
+        expect_count: 1
+
+      - step: "Assert the amount of line_3"
+        action: "assert"
+        target: "line_3"
+        asserts:
+          amount:
+            type: "value"
+            expected: "EVAL: env.company.currency_id.round(333.34)"
+
+  - name: "A single period takes the whole amount"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMS"
+          code: "XAMSJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMS"
+          code: "XAMS01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMS"
+          code: "XAMS02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMS"
+          code: "XAMST"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create amortization with manual source"
+        action: "create"
+        model: "account.amortization"
+        save_as: "amortization"
+        as_user: "base.user_admin"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2024-02-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 1
+          amount: 1000.0
+
+      - step: "Compute amortization schedule"
+        action: "call"
+        target: "amortization"
+        method: "action_compute_amortization_schedule"
+        as_user: "base.user_admin"
+
+      - step: "Assert there is one line"
+        action: "assert"
+        target: "amortization"
+        asserts:
+          schedule_ids:
+            type: "o2m"
+            check: "count"
+            expected_count: 1
+
+      - step: "Get the line of 2024-02-29"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+          - ["date", "=", "2024-02-29"]
+        save_as: "line_1"
+        expect_count: 1
+
+      - step: "Assert the amount of line_1"
+        action: "assert"
+        target: "line_1"
+        asserts:
+          amount:
+            type: "value"
+            expected: "EVAL: env.company.currency_id.round(1000.0)"

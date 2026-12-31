@@ -1,0 +1,144 @@
+options:
+  auto_refresh: true
+
+scenarios:
+  - name: "Cancel is refused while a schedule line is posted"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAMC"
+          code: "XAMCJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAMC"
+          code: "XAMC01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAMC"
+          code: "XAMC02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAMC"
+          code: "XAMCT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create amortization with manual source"
+        action: "create"
+        model: "account.amortization"
+        save_as: "amortization"
+        as_user: "base.user_admin"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2024-02-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 2
+          amount: 2000.0
+
+      - step: "Compute amortization schedule"
+        action: "call"
+        target: "amortization"
+        method: "action_compute_amortization_schedule"
+        as_user: "base.user_admin"
+
+      - step: "Confirm amortization"
+        action: "call"
+        target: "amortization"
+        method: "action_confirm"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "confirm"
+
+      - step: "Approve amortization (to open)"
+        action: "call"
+        target: "amortization"
+        method: "action_approve_approval"
+        as_user: "base.user_admin"
+        asserts:
+          state:
+            type: "value"
+            expected: "open"
+
+      - step: "Get the first schedule line"
+        action: "search"
+        model: "account.amortization_schedule"
+        domain:
+          - ["amortization_id", "=", "REC: amortization.id"]
+        save_as: "schedule_1"
+        limit: 1
+        order: "date asc"
+
+      - step: "Post the first schedule line"
+        action: "call"
+        target: "schedule_1"
+        method: "action_create_account_move"
+        asserts:
+          state:
+            type: "value"
+            expected: "post"
+
+      - step: "Create the cancellation reason"
+        action: "create"
+        model: "base.cancel_reason"
+        save_as: "cancel_reason"
+        values:
+          name: "Test Amortization Cancel Reason"
+          code: "XAMCR"
+          global_use: true
+
+      - step: "Cancel the amortization through the cancel reason wizard"
+        action: "wizard"
+        model: "base.select_cancel_reason"
+        target: "amortization"
+        as_user: "base.user_admin"
+        values:
+          cancel_reason_id: "REC: cancel_reason"
+        method: "action_confirm"
+        expect_error:
+          type: "ValidationError"
+          message_contains: "One or more amortization schedule already posted"
+
+      - step: "Assert the amortization is still open"
+        action: "assert"
+        target: "amortization"
+        asserts:
+          state:
+            type: "value"
+            expected: "open"

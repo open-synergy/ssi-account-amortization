@@ -1,0 +1,163 @@
+scenarios:
+  - name: "Allowed journal items follow the type direction"
+    steps:
+      - step: "Get account type current assets"
+        action: "ref"
+        xml_id: "account.data_account_type_current_assets"
+        save_as: "account_type_assets"
+
+      - step: "Get account type expenses"
+        action: "ref"
+        xml_id: "account.data_account_type_expenses"
+        save_as: "account_type_expenses"
+
+      - step: "Create journal"
+        action: "create"
+        model: "account.journal"
+        save_as: "journal"
+        values:
+          name: "Amortization Journal XAML"
+          code: "XAMLJ"
+          type: "general"
+
+      - step: "Create debit account"
+        action: "create"
+        model: "account.account"
+        save_as: "debit_account"
+        values:
+          name: "Prepaid Expense XAML"
+          code: "XAML01"
+          user_type_id: "REC: account_type_assets.id"
+          reconcile: true
+
+      - step: "Create contra account"
+        action: "create"
+        model: "account.account"
+        save_as: "contra_account"
+        values:
+          name: "Expense XAML"
+          code: "XAML02"
+          user_type_id: "REC: account_type_expenses.id"
+
+      - step: "Create amortization type"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "amortization_type"
+        values:
+          name: "Amortization Type XAML"
+          code: "XAMLT"
+          direction: "dr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create the credit direction type on the same account"
+        action: "create"
+        model: "account.amortization_type"
+        save_as: "credit_type"
+        values:
+          name: "Amortization Type XAML Credit"
+          code: "XAMLC"
+          direction: "cr"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+
+      - step: "Create a journal entry with a debit and a credit item"
+        action: "create"
+        model: "account.move"
+        save_as: "move"
+        values:
+          journal_id: "REC: journal.id"
+          date: 2024-01-15
+          line_ids:
+            - - 0
+              - 0
+              - name: "Debit item"
+                account_id: "REC: debit_account.id"
+                debit: 100.0
+            - - 0
+              - 0
+              - name: "Credit item"
+                account_id: "REC: debit_account.id"
+                credit: 100.0
+
+      - step: "Post the journal entry"
+        action: "call"
+        target: "move"
+        method: "action_post"
+
+      - step: "Get the debit item"
+        action: "search"
+        model: "account.move.line"
+        domain:
+          - ["move_id", "=", "REC: move.id"]
+          - ["debit", ">", 0]
+        save_as: "debit_line"
+        expect_count: 1
+
+      - step: "Get the credit item"
+        action: "search"
+        model: "account.move.line"
+        domain:
+          - ["move_id", "=", "REC: move.id"]
+          - ["credit", ">", 0]
+        save_as: "credit_line"
+        expect_count: 1
+
+      - step: "Create the amortization"
+        action: "create"
+        model: "account.amortization"
+        save_as: "amortization"
+        values:
+          source: "manual"
+          date: 2024-01-01
+          date_start: 2024-02-01
+          type_id: "REC: amortization_type.id"
+          journal_id: "REC: journal.id"
+          account_id: "REC: debit_account.id"
+          contra_account_id: "REC: contra_account.id"
+          period_number: 1
+          amount: 100.0
+
+      - step: "Assert the debit item is allowed"
+        action: "assert"
+        target: "amortization"
+        asserts:
+          allowed_move_line_ids:
+            type: "m2m"
+            check: "exact"
+            expected_records:
+              - "REC: debit_line"
+
+      - step: "Switch to the credit direction type"
+        action: "write"
+        target: "amortization"
+        values:
+          type_id: "REC: credit_type.id"
+
+      - step: "Assert only the credit item is allowed"
+        action: "assert"
+        target: "amortization"
+        asserts:
+          allowed_move_line_ids:
+            type: "m2m"
+            check: "exact"
+            expected_records:
+              - "REC: credit_line"
+
+      - step: "Change the direction of the type itself"
+        action: "write"
+        target: "credit_type"
+        values:
+          direction: "dr"
+
+      - step: "Assert only the debit item is allowed again"
+        action: "assert"
+        target: "amortization"
+        asserts:
+          allowed_move_line_ids:
+            type: "m2m"
+            check: "exact"
+            expected_records:
+              - "REC: debit_line"

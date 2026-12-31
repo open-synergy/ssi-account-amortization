@@ -25,6 +25,7 @@
         "ssi_transaction_cancel_mixin",
         "base_automation",
         "configuration_helper",
+        "web_tour",
     ],
     "data": [
         "security/ir_module_category_data.xml",
@@ -35,11 +36,13 @@
         "data/sequence_template_data.xml",
         "data/approval_template_data.xml",
         "data/ir_actions_server_data.xml",
+        "data/ir_cron_data.xml",
         "data/base_automation_data.xml",
         "data/policy_template_data.xml",
         "views/res_config_settings_views.xml",
         "views/amortization_type_views.xml",
         "views/amortization_views.xml",
+        "views/assets.xml",
     ],
     "demo": [
         "demo/account_account_demo.xml",
