@@ -143,10 +143,15 @@ scenarios:
           company_id: "REF: base.main_company"
           user_id: "REF: base.user_root"
 
+      # Created with company B as the only allowed company, so that defaults
+      # contributed by other installed modules follow company B and never
+      # link the document back to data of the main company.
       - step: "Create amortization of company B"
         action: "create"
         model: "account.amortization"
         save_as: "doc_b"
+        context:
+          allowed_company_ids: ["REC: company_b.id"]
         values:
           source: "manual"
           date: "EVAL: datetime(2024, 3, 1).date()"
